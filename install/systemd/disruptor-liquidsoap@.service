@@ -1,0 +1,50 @@
+[Unit]
+Description=Disruptor Liquidsoap Station %i
+Documentation=https://forgejo.synchresis.net/synchresis/disruptor
+After=network.target icecast2.service
+PartOf=disruptor-api.service
+
+[Service]
+Type=simple
+User=disruptor
+Group=disruptor
+
+# %i is the numeric station id. The API writes the station's JSON config;
+# the script itself is the shared, root-owned template (the API user cannot
+# change the code Liquidsoap runs).
+Environment=DISRUPTOR_STATION_CONFIG=/opt/disruptor/liquidsoap/station_%i.json
+ExecStart=/usr/bin/liquidsoap /usr/share/disruptor/liquidsoap/station.liq
+
+# Liquidsoap caches compiled scripts in LIQ_CACHE_USER_DIR (default
+# $HOME/.cache, read-only under ProtectSystem=strict). Give it a writable
+# cache so starts are fast and don't log permission errors.
+CacheDirectory=disruptor-liquidsoap
+Environment=LIQ_CACHE_USER_DIR=/var/cache/disruptor-liquidsoap
+Environment=LIQ_CACHE_SYSTEM_DIR=/var/cache/disruptor-liquidsoap
+
+# Control sockets (station_<id>.sock, 0600) for now-playing/skip. Shared by
+# all station instances: Preserve=yes, or stopping one station would delete
+# the directory, and with it every other station's socket.
+RuntimeDirectory=disruptor-liquidsoap
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+
+Restart=always
+RestartSec=10s
+
+StandardOutput=append:/disruptor-system/logs/liquidsoap/station_%i.log
+StandardError=append:/disruptor-system/logs/liquidsoap/station_%i.log
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/disruptor-media
+ReadWritePaths=/disruptor-system/logs
+
+LimitNOFILE=65535
+LimitNPROC=256
+
+[Install]
+WantedBy=multi-user.target

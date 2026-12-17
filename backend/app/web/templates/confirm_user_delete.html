@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% set active = "people" %}
+{% set name = person.full_name or person.email %}
+{% block title %}Delete {{ name }}{% endblock %}
+{% block main %}
+<h1>Delete {{ name }}?</h1>
+<p>{{ person.email }} will be signed out and can no longer sign in. This can't be undone. To stop them signing in for now instead, clear "Can sign in" on their page.</p>
+<div class="actions">
+  <form method="post" action="/people/{{ person.id }}/delete">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="danger">Delete person</button>
+  </form>
+  <a href="/people/{{ person.id }}">Cancel, keep them</a>
+</div>
+{% endblock %}

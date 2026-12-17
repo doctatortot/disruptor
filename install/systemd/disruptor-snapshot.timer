@@ -1,0 +1,11 @@
+[Unit]
+Description=Disruptor Daily Snapshot Timer
+Documentation=https://forgejo.synchresis.net/synchresis/disruptor
+
+[Timer]
+# Once a day at 02:00. Persistent=true runs a missed snapshot after downtime.
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

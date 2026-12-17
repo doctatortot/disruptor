@@ -1,0 +1,16 @@
+[Unit]
+Description=Disruptor: mount ZFS dataset of tenant %i
+Documentation=https://forgejo.synchresis.net/synchresis/disruptor
+After=zfs-mount.service
+
+# On Linux only root may mount ZFS. The API runs as the unprivileged
+# disruptor user with delegated `zfs allow` (create, quota, snapshot, ...);
+# after it creates a tenant dataset it starts this unit (permitted by the
+# polkit rule) to mount it. %i is the tenant slug ([a-z0-9-], no '/'), so
+# this can only ever mount <pool>/tenants/<slug>. The mountpoint itself
+# can't be changed by the service user (not delegated).
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/disruptor/disruptor.conf
+ExecStart=/usr/sbin/zfs mount ${ZFS_MEDIA_POOL}/tenants/%i

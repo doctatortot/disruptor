@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% set active = "stations" %}
+{% block title %}{{ "Edit " ~ station.name if station else "Add a station" }}{% endblock %}
+{% block main %}
+<h1>{{ "Edit " ~ station.name if station else "Add a station" }}</h1>
+{{ f.error_summary(errors) }}
+
+<form method="post" action="{{ '/stations/' ~ station.id ~ '/edit' if station else '/stations/new' }}" class="stack" novalidate>
+  {{ f.csrf_field(csrf) }}
+  {{ f.input("name", "Station name", form.name, required=True, errors=errors,
+             hint="Shown to listeners in their player.") }}
+  {% if station %}
+  <dl>
+    <dt>Short name</dt><dd><code>{{ station.short_name }}</code> (fixed when the station was created)</dd>
+  </dl>
+  {% else %}
+  {{ f.input("short_name", "Short name", form.short_name, required=True, errors=errors,
+             hint="Lowercase letters, digits, - and _ only, for example morning-show. It becomes part of the stream address and can't be changed later.",
+             extra='autocapitalize="none" spellcheck="false"') }}
+  {% endif %}
+  {{ f.textarea("description", "Description", form.description, errors=errors) }}
+  {{ f.input("mount", "Stream address (mount point)", form.mount, errors=errors,
+             hint=("Must start with /" ~ tenant.slug ~ "/." ~ ("" if station else " Leave empty to use /" ~ tenant.slug ~ "/ followed by the short name.")),
+             extra='autocapitalize="none" spellcheck="false"') }}
+  {% if station %}
+  {{ f.checkbox("is_active", "Station is active", form.is_active,
+                hint="An inactive station can't be started. Making a station inactive stops its stream.") }}
+  <p class="hint">If the station is on air, saving a new name, description or stream address restarts its stream so the change takes effect. Listeners reconnect after a few seconds.</p>
+  {% endif %}
+  <div class="actions">
+    <button type="submit">{{ "Save changes" if station else "Add station" }}</button>
+    <a href="{{ '/stations/' ~ station.id if station else '/' }}">Cancel</a>
+  </div>
+</form>
+
+{% if station %}
+<section aria-labelledby="remove-heading">
+  <h2 id="remove-heading">Remove this station</h2>
+  <p><a href="/stations/{{ station.id }}/delete">Delete {{ station.name }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

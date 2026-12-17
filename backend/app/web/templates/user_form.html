@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% set active = "people" %}
+{% set heading = "Edit " ~ (person.full_name or person.email) if person else "Add a person" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block main %}
+<h1>{{ heading }}</h1>
+{{ f.error_summary(errors) }}
+
+<form method="post" action="{{ '/people/' ~ person.id if person else '/people/new' }}" class="stack" novalidate>
+  {{ f.csrf_field(csrf) }}
+  {{ f.input("full_name", "Full name", form.full_name, errors=errors, autocomplete="off") }}
+  {{ f.input("email", "Email", form.email, type="email", required=True, errors=errors, autocomplete="off",
+             hint="They sign in with this, together with the station network name " ~ tenant.slug ~ ".") }}
+  {% if person %}
+  {{ f.input("password", "New password", type="password", errors=errors, autocomplete="new-password",
+             hint="Leave empty to keep their current password. " ~ password_rules ~ " Setting one signs them out everywhere.") }}
+  {% else %}
+  {{ f.input("password", "Password", type="password", required=True, errors=errors, autocomplete="new-password",
+             hint=password_rules ~ " Give it to them privately; they can change it under Your account.") }}
+  {% endif %}
+  {{ f.checkbox("is_tenant_admin", "Admin", form.is_tenant_admin,
+                hint="Admins can run streams, manage the library, add stations and manage people.") }}
+  {% if person %}
+  {{ f.checkbox("is_active", "Can sign in", form.is_active,
+                hint="Clear this to disable the account without deleting it. It signs them out everywhere.") }}
+  {% endif %}
+  <div class="actions">
+    <button type="submit">{{ "Save changes" if person else "Add person" }}</button>
+    <a href="/people">Cancel</a>
+  </div>
+</form>
+
+{% if person %}
+<section aria-labelledby="remove-heading">
+  <h2 id="remove-heading">Remove this person</h2>
+  <p><a href="/people/{{ person.id }}/delete">Delete {{ person.full_name or person.email }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

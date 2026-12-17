@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% set active = "people" %}
+{% block title %}People{% endblock %}
+{% block main %}
+<h1>People</h1>
+<p>Everyone who can sign in to {{ tenant.name }}. Admins can run streams, manage the library, add stations and manage people; members can listen and browse.</p>
+<p><a href="/people/new">Add a person</a></p>
+<table>
+  <caption>{{ people | length }} {{ "person" if people | length == 1 else "people" }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Email</th>
+      <th scope="col">Role</th>
+      <th scope="col">Status</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in people %}
+    {% set name = p.full_name or p.email %}
+    <tr>
+      <th scope="row">{{ name }}{% if p.id == user.id %} (you){% endif %}</th>
+      <td>{{ p.email }}</td>
+      <td>{{ "Admin" if p.is_tenant_admin or p.is_superuser else "Member" }}</td>
+      <td>{{ "Active" if p.is_active else "Disabled" }}</td>
+      <td>
+        {% if p.id == user.id %}
+        <a href="/account">Your account</a>
+        {% elif p.is_superuser and not user.is_superuser %}
+        Server administrator
+        {% else %}
+        <a href="/people/{{ p.id }}">Edit<span class="visually-hidden"> {{ name }}</span></a>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

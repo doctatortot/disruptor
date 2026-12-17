@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% set active = "stations" %}
+{% block title %}Delete {{ station.name }}{% endblock %}
+{% block main %}
+<h1>Delete {{ station.name }}?</h1>
+<p>This stops its stream if it's on air and removes the station, its library listing and its live DJ connection. It can't be undone from here.</p>
+<p>Its audio files are not destroyed: they're moved into a <code>.deleted</code> folder on the server, so the server administrator can recover them if this was a mistake.</p>
+<div class="actions">
+  <form method="post" action="/stations/{{ station.id }}/delete">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="danger">Delete station</button>
+  </form>
+  <a href="/stations/{{ station.id }}/edit">Cancel, keep it</a>
+</div>
+{% endblock %}

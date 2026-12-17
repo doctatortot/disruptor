@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_forms.html" as f %}
+{% set active = "account" %}
+{% block title %}Your account{% endblock %}
+{% block main %}
+<h1>Your account</h1>
+<dl>
+  <dt>Email</dt><dd>{{ user.email }}</dd>
+  <dt>Station network</dt><dd>{{ tenant.slug }}</dd>
+  <dt>Role</dt><dd>{{ "Admin" if user.is_tenant_admin or user.is_superuser else "Member" }}</dd>
+</dl>
+
+<section aria-labelledby="name-heading">
+  <h2 id="name-heading">Your name</h2>
+  {{ f.error_summary(name_errors) }}
+  <form method="post" action="/account/name" class="stack" novalidate>
+    {{ f.csrf_field(csrf) }}
+    {{ f.input("full_name", "Full name", form.full_name, errors=name_errors, autocomplete="name") }}
+    <div><button type="submit">Save name</button></div>
+  </form>
+</section>
+
+<section aria-labelledby="pw-heading">
+  <h2 id="pw-heading">Change your password</h2>
+  {{ f.error_summary(pw_errors) }}
+  <form method="post" action="/account/password" class="stack" novalidate>
+    {{ f.csrf_field(csrf) }}
+    {{ f.input("current_password", "Current password", type="password", required=True, errors=pw_errors, autocomplete="current-password") }}
+    {{ f.input("new_password", "New password", type="password", required=True, errors=pw_errors, autocomplete="new-password",
+               hint=password_rules ~ " Changing it signs you out on every other device.") }}
+    <div><button type="submit">Change password</button></div>
+  </form>
+</section>
+{% endblock %}

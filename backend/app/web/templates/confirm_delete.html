@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% set active = "stations" %}
+{% set name = track.title or track.original_filename %}
+{% block title %}Delete {{ name }}{% endblock %}
+{% block main %}
+<h1>Delete {{ name }}?</h1>
+<p>This removes the track from the {{ station.name }} library and from rotation. It can't be undone.</p>
+<div class="actions">
+  <form method="post" action="/stations/{{ station.id }}/tracks/{{ track.id }}/delete">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="danger">Delete track</button>
+  </form>
+  <a href="/stations/{{ station.id }}#library">Cancel, keep it</a>
+</div>
+{% endblock %}

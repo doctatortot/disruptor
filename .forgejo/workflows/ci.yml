@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Runs on kbuild (host-mode, no containers): Postgres and Redis must be
+# installed on the runner. Each run gets its own throwaway databases.
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: kbuild
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ruff
+        run: |
+          python3 -m venv .venv-lint
+          .venv-lint/bin/pip install --quiet "$(grep '^ruff==' requirements.txt)"
+
+      - name: ruff check
+        run: .venv-lint/bin/ruff check backend
+
+      - name: ruff format --check
+        run: .venv-lint/bin/ruff format --check backend
+
+  test:
+    name: Test + migrations
+    runs-on: kbuild
+    needs: lint
+    timeout-minutes: 20
+    env:
+      DB_SUFFIX: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preflight (runner services)
+        run: |
+          missing=0
+          python3 --version
+          command -v psql >/dev/null || { echo "::error::psql not installed on runner (apt install postgresql)"; missing=1; }
+          pg_isready -q || { echo "::error::Postgres server is not running on the runner (apt install postgresql)"; missing=1; }
+          (command -v redis-cli >/dev/null && redis-cli ping | grep -q PONG) || { echo "::error::Redis not reachable on the runner (apt install redis-server)"; missing=1; }
+          exit $missing
+
+      - name: Create throwaway databases
+        run: |
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<SQL
+          DO \$\$ BEGIN
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'disruptor_ci') THEN
+              CREATE ROLE disruptor_ci LOGIN PASSWORD 'disruptor_ci';
+            END IF;
+          END \$\$;
+          CREATE DATABASE disruptor_test_${DB_SUFFIX} OWNER disruptor_ci;
+          CREATE DATABASE disruptor_mig_${DB_SUFFIX} OWNER disruptor_ci;
+          SQL
+
+      - name: Install dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r requirements.txt
+
+      - name: pytest
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://disruptor_ci:disruptor_ci@127.0.0.1/disruptor_test_${{ github.run_id }}
+          TEST_REDIS_URL: redis://127.0.0.1:6379/15
+        run: ../.venv/bin/pytest -q --color=no
+
+      - name: Migrations round-trip (upgrade, check, downgrade, upgrade)
+        working-directory: backend
+        env:
+          APP_ENV: testing
+          DATABASE_URL: postgresql+asyncpg://disruptor_ci:disruptor_ci@127.0.0.1/disruptor_mig_${{ github.run_id }}
+          REDIS_URL: redis://127.0.0.1:6379/15
+          SECRET_KEY: ci_secret_key_for_testing_only_32_chars_minimum
+          JWT_SECRET_KEY: ci_secret_key_for_testing_only_32_chars_min
+          ICECAST_ADMIN_PASSWORD: ci
+          ICECAST_SOURCE_PASSWORD: ci
+        run: |
+          ../.venv/bin/alembic upgrade head
+          ../.venv/bin/alembic check
+          ../.venv/bin/alembic downgrade base
+          ../.venv/bin/alembic upgrade head
+
+      - name: Drop throwaway databases
+        if: always()
+        run: |
+          sudo -u postgres dropdb --if-exists "disruptor_test_${DB_SUFFIX}" || true
+          sudo -u postgres dropdb --if-exists "disruptor_mig_${DB_SUFFIX}" || true

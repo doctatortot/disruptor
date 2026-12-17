@@ -1,0 +1,54 @@
+# Disruptor - Internet Radio Automation System
+# Python 3.13+ required
+
+# Web Framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# Web UI (server-rendered)
+jinja2==3.1.4
+
+# Database
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+alembic==1.14.0
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0
+passlib==1.7.4
+bcrypt==4.0.1
+pydantic[email]==2.10.6
+pydantic-settings==2.7.1
+slowapi==0.1.9
+
+# Task Queue
+dramatiq[redis]==1.17.0
+redis==5.2.1
+
+# Caching & Sessions
+hiredis==3.1.0
+
+# Audio Processing
+mutagen==1.47.0
+
+# Scheduling
+apscheduler==3.10.4
+
+# WebSocket
+websockets==14.1
+
+# HTTP Client
+httpx==0.28.1
+
+# Utilities
+python-dotenv==1.0.1
+click==8.1.8
+rich==13.9.4
+
+# Development
+pytest==8.3.4
+pytest-asyncio==0.25.2
+pytest-cov==6.0.0
+ruff==0.9.2
+mypy==1.14.1

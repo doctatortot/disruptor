@@ -1,0 +1,26 @@
+// What the API user (disruptor) may ask systemd to do, and nothing else.
+// Install to /etc/polkit-1/rules.d/.
+//
+// - start/stop/restart a station stream: disruptor-liquidsoap@<numeric id>
+// - start (only) the root oneshot that mounts one tenant's ZFS dataset:
+//   disruptor-zfs-mount@<slug>, slug = [a-z0-9-] (no '/', can't leave tenants/)
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units" ||
+        subject.user !== "disruptor") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var unit = action.lookup("unit");
+    var verb = action.lookup("verb");
+    if (!unit) {
+        return polkit.Result.NOT_HANDLED;
+    }
+    if (/^disruptor-liquidsoap@[0-9]+\.service$/.test(unit) &&
+        (verb === "start" || verb === "stop" || verb === "restart")) {
+        return polkit.Result.YES;
+    }
+    if (/^disruptor-zfs-mount@[a-z0-9][a-z0-9-]*\.service$/.test(unit) &&
+        verb === "start") {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

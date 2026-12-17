@@ -1,0 +1,22 @@
+#!/bin/sh
+# disruptor-cli: run the Disruptor operator CLI with the server's config.
+# Installed to /usr/local/bin/disruptor-cli by install.sh. Use with sudo.
+#
+# It always runs as the disruptor service user, never as root, so anything
+# it creates (tenant datasets, files) is owned exactly as if the API had
+# created it: root-created datasets would be root-owned and unwritable by
+# the API.
+set -e
+CONF=/etc/disruptor/disruptor.conf
+if [ "$(id -un)" != "disruptor" ]; then
+    if [ "$(id -u)" -ne 0 ]; then
+        echo "disruptor-cli: run with sudo" >&2
+        exit 1
+    fi
+    exec runuser -u disruptor -- "$0" "$@"
+fi
+set -a
+. "$CONF"
+set +a
+cd /opt/disruptor/backend
+exec /opt/disruptor/venv/bin/python -m app.cli "$@"

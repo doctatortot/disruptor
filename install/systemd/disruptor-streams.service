@@ -1,0 +1,17 @@
+[Unit]
+Description=Disruptor: resume station streams at boot
+Documentation=https://forgejo.synchresis.net/synchresis/disruptor
+# Station units are started (not enabled) by the API, so after a reboot
+# nothing would bring them back. This restores every stream that was last
+# started through the API (stations.stream_enabled) and is still active.
+After=network-online.target postgresql.service icecast2.service disruptor-api.service zfs-mount.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=disruptor
+Group=disruptor
+ExecStart=/usr/local/bin/disruptor-cli stream resume
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,44 @@
+[Unit]
+Description=Disruptor Radio Automation API
+Documentation=https://github.com/synchresis/disruptor
+After=network.target postgresql.service redis.service
+Wants=postgresql.service redis.service
+
+[Service]
+# uvicorn does not send sd_notify READY; Type=notify made systemd kill a
+# healthy API after the start timeout.
+Type=exec
+User=disruptor
+Group=disruptor
+WorkingDirectory=/opt/disruptor/backend
+Environment="PATH=/opt/disruptor/venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONPATH=/opt/disruptor/backend"
+
+# Load environment variables from config file
+EnvironmentFile=/etc/disruptor/disruptor.conf
+
+# Start Uvicorn with multiple workers
+ExecStart=/opt/disruptor/venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 \
+    --port 8080 \
+    --workers 4 \
+    --log-config /etc/disruptor/logging.conf \
+    --access-log
+
+# Restart policy
+Restart=always
+RestartSec=5s
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/disruptor-media /disruptor-system/logs /opt/disruptor/liquidsoap
+
+# Resource limits
+LimitNOFILE=65535
+LimitNPROC=512
+
+[Install]
+WantedBy=multi-user.target

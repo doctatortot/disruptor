@@ -1,0 +1,40 @@
+[Unit]
+Description=Disruptor Background Workers
+Documentation=https://github.com/synchresis/disruptor
+After=network.target redis.service postgresql.service
+Wants=redis.service postgresql.service
+
+[Service]
+Type=simple
+User=disruptor
+Group=disruptor
+WorkingDirectory=/opt/disruptor/backend
+Environment="PATH=/opt/disruptor/venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONPATH=/opt/disruptor/backend"
+
+# Load environment variables from config file
+EnvironmentFile=/etc/disruptor/disruptor.conf
+
+# Start Dramatiq workers
+ExecStart=/opt/disruptor/venv/bin/dramatiq app.tasks \
+    --processes 4 \
+    --threads 8 \
+    --queues default media analytics
+
+# Restart policy
+Restart=always
+RestartSec=5s
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/disruptor-media /disruptor-system/logs
+
+# Resource limits
+LimitNOFILE=65535
+LimitNPROC=512
+
+[Install]
+WantedBy=multi-user.target

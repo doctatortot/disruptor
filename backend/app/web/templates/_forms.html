@@ -1,0 +1,60 @@
+{# Form building blocks. Every field gets a visible label; its hint and its
+   error (if any) are tied to it with aria-describedby, and a field with an
+   error is marked aria-invalid. Errors start with "Problem:" like flashes. #}
+
+{% macro error_summary(errors) %}
+{% if errors %}
+{# Focused on load by disruptor.js (id="flash"), so the problems are read out
+   first; each one links to its field. #}
+<div id="flash" class="flash flash-error error-summary" tabindex="-1">
+  <h2>{{ "There is a problem" if errors | length == 1 else "There are " ~ (errors | length) ~ " problems" }}</h2>
+  <ul>
+    {% for name, message in errors.items() %}
+    <li><a href="#{{ name }}">{{ message }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro _described(name, hint, errors) -%}
+{%- set ids = [] -%}
+{%- if hint %}{% set _ = ids.append(name ~ "-hint") %}{% endif -%}
+{%- if errors and name in errors %}{% set _ = ids.append(name ~ "-error") %}{% endif -%}
+{%- if ids %} aria-describedby="{{ ids | join(' ') }}"{% endif -%}
+{%- if errors and name in errors %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{% macro _hint_and_error(name, hint, errors) %}
+{% if hint %}<p id="{{ name }}-hint" class="hint">{{ hint }}</p>{% endif %}
+{% if errors and name in errors %}<p id="{{ name }}-error" class="field-error"><strong>Problem:</strong> {{ errors[name] }}</p>{% endif %}
+{% endmacro %}
+
+{% macro input(name, label, value="", type="text", hint=None, errors=None, required=False, autocomplete=None, extra="") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if not required %} <span class="optional">(optional)</span>{% endif %}</label>
+  {{ _hint_and_error(name, hint, errors) }}
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if type != "password" %} value="{{ value or '' }}"{% endif %}
+         {%- if required %} required{% endif %}
+         {%- if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}
+         {{- _described(name, hint, errors) }} {{ extra | safe }}>
+</div>
+{% endmacro %}
+
+{% macro textarea(name, label, value="", hint=None, errors=None, rows=3) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }} <span class="optional">(optional)</span></label>
+  {{ _hint_and_error(name, hint, errors) }}
+  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}"{{ _described(name, hint, errors) }}>{{ value or '' }}</textarea>
+</div>
+{% endmacro %}
+
+{% macro checkbox(name, label, checked=False, hint=None, errors=None) %}
+<div class="field checkbox">
+  <input id="{{ name }}" name="{{ name }}" type="checkbox" value="1"{% if checked %} checked{% endif %}{{ _described(name, hint, errors) }}>
+  <label for="{{ name }}">{{ label }}</label>
+  {{ _hint_and_error(name, hint, errors) }}
+</div>
+{% endmacro %}
+
+{% macro csrf_field(csrf) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}

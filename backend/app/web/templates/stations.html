@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set active = "stations" %}
+{% block title %}Stations{% endblock %}
+{% block main %}
+<h1>Stations</h1>
+{% if is_admin %}<p><a href="/stations/new">Add a station</a></p>{% endif %}
+{% if not rows %}
+<p>There are no stations yet.</p>
+{% else %}
+<table>
+  <caption>{{ rows | length }} station{{ "" if rows | length == 1 else "s" }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">Station</th>
+      <th scope="col">Status</th>
+      <th scope="col">Now playing</th>
+      <th scope="col">Listen</th>
+      {% if is_admin %}<th scope="col">Stream</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    {% set st = row.station %}
+    <tr>
+      <th scope="row"><a href="/stations/{{ st.id }}">{{ st.name }}</a></th>
+      <td>{{ row.state | state_label }}</td>
+      <td>{{ row.now }}</td>
+      <td><a href="{{ row.listen }}">Listen<span class="visually-hidden"> to {{ st.name }}</span></a></td>
+      {% if is_admin %}
+      <td>
+        <form method="post" action="/stations/{{ st.id }}/stream/{{ 'stop' if row.state == 'active' else 'start' }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit">{{ "Stop" if row.state == "active" else "Start" }}<span class="visually-hidden"> {{ st.name }}</span></button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

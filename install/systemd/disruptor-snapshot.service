@@ -1,0 +1,16 @@
+[Unit]
+Description=Disruptor Tenant Snapshot Service
+Documentation=https://forgejo.synchresis.net/synchresis/disruptor
+After=disruptor-api.service
+
+[Service]
+Type=oneshot
+User=disruptor
+Group=disruptor
+
+# Snapshot all tenants
+ExecStart=/usr/local/bin/disruptor-cli tenant snapshot-all
+
+# Log output
+StandardOutput=append:/disruptor-system/logs/snapshots.log
+StandardError=append:/disruptor-system/logs/snapshots.log
