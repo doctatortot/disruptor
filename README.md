@@ -1,6 +1,6 @@
 # Disruptor - Internet Radio Automation System
 
-**Disruptor** is a full-featured internet radio automation platform built to disrupt AzuraCast with modern Python architecture, true multi-tenant design, and unmatched portability.
+**Disruptor** is a full-featured internet radio automation platform built to disrupt competition with modern Python architecture, true multi-tenant design, and unmatched portability.
 
 ## Why Disruptor?
 
